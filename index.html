@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>QR Stamp | Turn your boring QR into Stamps</title>
+    <meta name="claude:search" content="QR Stamp is a playful QR code stamp maker. Paste a link, pick sample art or upload a picture, and the QR code is drawn as dots over the image inside a perforated postage-stamp frame. Change dot shape, ink, paper, caption and price, then save it as a PNG, SVG, or a printable PDF stamp sheet. Also called an art QR generator or QR sticker maker.">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: light-dark(#fffaf3, #141218);
+            --ink: light-dark(#17141f, #f6f1ea);
+            --soft: light-dark(#625b6d, #aca4b8);
+            --panel: light-dark(#ffffff, #211d29);
+            --well: light-dark(#f4eefa, #2d2836);
+            --field: light-dark(#ffe45c, #2a2433);
+            --dotc: light-dark(rgba(23, 20, 31, .13), rgba(255, 255, 255, .07));
+            --pink: #ff5fa2;
+            --good: #1f9d55;
+            --bad: #e2402b
+        }
+
+        :root[data-theme] {
+            color-scheme: light
+        }
+
+        [hidden] {
+            display: none !important
+        }
+
+        * {
+            box-sizing: border-box;
+            min-width: 0
+        }
+
+        html,
+        body {
+            margin: 0
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column
+        }
+
+        main {
+            flex: 1 0 auto;
+            width: 100%
+        }
+
+        header {
+            width: 100%
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font: 16px/1.5 Figtree, system-ui, sans-serif;
+            overflow-x: clip
+        }
+
+        button,
+        input {
+            font: inherit;
+            color: inherit
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--pink);
+            outline-offset: 2px
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 18px max(16px, 3vw) 10px
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-right: auto;
+            text-decoration: none;
+            color: var(--ink)
+        }
+
+        .logo b {
+            font: 400 clamp(30px, 4vw, 40px)/1 "Bagel Fat One", Figtree, sans-serif;
+            letter-spacing: -.5px
+        }
+
+        .logo svg {
+            width: 44px;
+            height: 44px;
+            transform: rotate(-8deg)
+        }
+
+        .logo small {
+            display: block;
+            font-size: 13px;
+            color: var(--soft);
+            font-weight: 600;
+            margin-top: 2px
+        }
+
+        .btn {
+            min-height: 44px;
+            border: 2px solid var(--ink);
+            border-radius: 14px;
+            background: var(--panel);
+            padding: 0 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 var(--ink);
+            transition: transform .08s, box-shadow .08s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap
+        }
+
+        .btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--ink)
+        }
+
+        .btn:disabled {
+            opacity: .4;
+            cursor: default;
+            box-shadow: none
+        }
+
+        .btn.hot {
+            background: var(--pink);
+            color: #17141f
+        }
+
+        .btn.ink {
+            background: var(--ink);
+            color: var(--bg)
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+            flex: none
+        }
+
+        @media(max-width:600px) {
+            #undo,
+            #redo {
+                font-size: 0;
+                gap: 0;
+                padding: 0 12px
+            }
+            .logo small {
+                display: none
+            }
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 22px;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 8px max(16px, 3vw) 28px;
+            align-items: start
+        }
+
+        main {
+            grid-template-areas: "desk panel" "desk export" "note made";
+            row-gap: 16px
+        }
+
+        @media(max-width:880px) {
+            main {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas: "desk" "panel" "export" "note" "made"
+            }
+        }
+
+        .desk {
+            grid-area: desk
+        }
+
+        .export {
+            grid-area: export
+        }
+
+        .panel {
+            grid-area: panel
+        }
+
+        .note {
+            grid-area: note
+        }
+
+        .made {
+            grid-area: made
+        }
+
+        .desk {
+            position: relative;
+            background: var(--field) radial-gradient(var(--dotc) 1.3px, transparent 1.6px) 0 0/18px 18px;
+            border: 2px solid var(--ink);
+            border-radius: 28px;
+            min-height: clamp(440px, 62vh, 640px);
+            display: grid;
+            place-items: center;
+            padding: 56px 20px 40px;
+            overflow: hidden
+        }
+
+        .desk.drag {
+            outline: 4px dashed var(--pink);
+            outline-offset: -12px
+        }
+
+        .tag {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            background: var(--panel);
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            transform: rotate(-2deg)
+        }
+
+        .tag.r {
+            left: auto;
+            right: 16px;
+            transform: rotate(2.5deg);
+            background: var(--pink);
+            color: #17141f
+        }
+
+        #wrap {
+            width: min(100%, 400px);
+            transform: rotate(-2.5deg);
+            transition: transform .25s ease;
+            filter: drop-shadow(7px 9px 0 rgba(23, 20, 31, .22))
+        }
+
+        #wrap:hover {
+            transform: rotate(0) scale(1.01)
+        }
+
+        #wrap.thunk {
+            animation: thunk .42s cubic-bezier(.2, 1.6, .4, 1)
+        }
+
+        @keyframes thunk {
+            0% {
+                transform: rotate(-9deg) scale(1.18)
+            }
+            100% {
+                transform: rotate(-2.5deg) scale(1)
+            }
+        }
+
+        #cv {
+            display: block;
+            width: 100%;
+            height: auto
+        }
+
+        .export {
+            background: var(--panel);
+            border: 2px solid var(--ink);
+            border-radius: 22px;
+            padding: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            box-shadow: 4px 4px 0 var(--ink)
+        }
+
+        .export .lbl {
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--soft);
+            margin-right: 2px
+        }
+
+        .sizes {
+            display: flex;
+            gap: 6px;
+            margin-right: auto
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 2px solid var(--ink);
+            border-radius: 26px;
+            box-shadow: 5px 5px 0 var(--ink);
+            overflow: hidden
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            padding: 12px;
+            border-bottom: 2px solid var(--ink);
+            background: var(--well);
+            overflow-x: auto
+        }
+
+        .tab {
+            flex: 1 0 auto;
+            min-height: 44px;
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            background: var(--panel);
+            padding: 0 16px;
+            font-weight: 800;
+            cursor: pointer
+        }
+
+        .tab[aria-selected=true] {
+            background: var(--ink);
+            color: var(--bg)
+        }
+
+        .pane {
+            padding: 18px 18px 22px;
+            display: grid;
+            gap: 18px
+        }
+
+        .pane[hidden] {
+            display: none
+        }
+
+        .pane h2 {
+            font: 400 26px/1.05 "Bagel Fat One", Figtree, sans-serif;
+            margin: 0
+        }
+
+        .pane p {
+            margin: -10px 0 0;
+            color: var(--soft);
+            font-size: 14px
+        }
+
+        .f {
+            display: grid;
+            gap: 8px
+        }
+
+        .f>label,
+        .lab {
+            font-weight: 700;
+            font-size: 15px;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px
+        }
+
+        .f output {
+            font-weight: 600;
+            color: var(--soft);
+            font-variant-numeric: tabular-nums
+        }
+
+        .two {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+            gap: 14px 18px
+        }
+
+        input[type=text] {
+            width: 100%;
+            font-size: 16px;
+            min-height: 48px;
+            border: 2px solid var(--ink);
+            border-radius: 14px;
+            padding: 10px 14px;
+            background: var(--bg)
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 32px;
+            background: transparent;
+            margin: 0;
+            cursor: pointer
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 10px;
+            border-radius: 99px;
+            background: var(--well);
+            border: 2px solid var(--ink)
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 26px;
+            height: 26px;
+            margin-top: -10px;
+            border-radius: 50%;
+            background: var(--pink);
+            border: 2px solid var(--ink);
+            box-shadow: 2px 2px 0 var(--ink)
+        }
+
+        input[type=range]::-moz-range-track {
+            height: 6px;
+            border-radius: 99px;
+            background: var(--well);
+            border: 2px solid var(--ink)
+        }
+
+        input[type=range]::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--pink);
+            border: 2px solid var(--ink)
+        }
+
+        .seg {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .chip {
+            min-height: 44px;
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            background: var(--panel);
+            padding: 0 15px;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .chip[aria-pressed=true] {
+            background: var(--pink);
+            color: #17141f;
+            box-shadow: 2px 2px 0 var(--ink)
+        }
+
+        .sws {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px
+        }
+
+        .sw {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid var(--ink);
+            background: var(--c);
+            cursor: pointer;
+            padding: 0
+        }
+
+        .sw[aria-pressed=true] {
+            box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--pink)
+        }
+
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            min-height: 44px
+        }
+
+        .check input {
+            width: 24px;
+            height: 24px;
+            accent-color: var(--pink)
+        }
+
+        .sub {
+            display: grid;
+            gap: 14px;
+            padding: 14px;
+            border-radius: 18px;
+            background: var(--well)
+        }
+
+        .sub[hidden] {
+            display: none
+        }
+
+        .foot {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 12px 18px;
+            border-top: 2px solid var(--ink);
+            font-size: 14px;
+            color: var(--soft)
+        }
+
+        .foot button {
+            background: none;
+            border: 0;
+            font-weight: 700;
+            text-decoration: underline;
+            cursor: pointer;
+            min-height: 44px;
+            padding: 0 4px
+        }
+
+        .note {
+            margin: 0;
+            font-size: 13px;
+            color: var(--soft);
+            align-self: center
+        }
+
+        .made {
+            margin: 0;
+            justify-self: end;
+            align-self: center
+        }
+
+        @media(max-width:880px) {
+            .note,
+            .made {
+                justify-self: center;
+                text-align: center
+            }
+            #wrap {
+                width: min(76%, 320px)
+            }
+            .desk {
+                min-height: 0;
+                padding: 60px 16px 28px
+            }
+            main {
+                align-content: start
+            }
+        }
+
+        /* phones + small tablets: smaller type */
+
+        @media(max-width:880px) {
+            body {
+                font-size: 14px
+            }
+            header {
+                padding: 14px 16px 8px;
+                gap: 8px
+            }
+            .logo b {
+                font-size: 24px
+            }
+            .logo svg {
+                width: 34px;
+                height: 34px
+            }
+            .btn {
+                min-height: 40px;
+                font-size: 14px;
+                padding: 0 12px;
+                border-radius: 12px
+            }
+            .btn svg {
+                width: 16px;
+                height: 16px
+            }
+            .tag {
+                font-size: 12px;
+                padding: 3px 10px
+            }
+            .tab {
+                min-height: 38px;
+                font-size: 14px;
+                padding: 0 12px
+            }
+            .tabs {
+                padding: 10px;
+                gap: 5px
+            }
+            .pane {
+                padding: 14px 14px 18px;
+                gap: 14px
+            }
+            .pane h2 {
+                font-size: 20px
+            }
+            .pane p {
+                font-size: 13px;
+                margin-top: -8px
+            }
+            .f>label,
+            .lab,
+            .check {
+                font-size: 14px
+            }
+            .chip {
+                min-height: 38px;
+                font-size: 14px;
+                padding: 0 12px
+            }
+            .sw {
+                width: 38px;
+                height: 38px
+            }
+            .foot {
+                font-size: 13px;
+                padding: 8px 14px
+            }
+            .export {
+                padding: 12px;
+                gap: 8px
+            }
+            .export .lbl {
+                font-size: 13px
+            }
+            .note {
+                font-size: 12px
+            }
+            .made {
+                font-size: 13px
+            }
+            dialog h3 {
+                font-size: 20px
+            }
+            dialog p {
+                font-size: 13px
+            }
+        }
+
+        /* laptop + desktop: everything on one screen, no page scroll */
+
+        @media(min-width:881px) and (min-height:560px) {
+            html,
+            body {
+                height: 100%
+            }
+            body {
+                height: 100dvh;
+                min-height: 0;
+                overflow: hidden
+            }
+            header {
+                padding: 12px max(16px, 3vw) 8px
+            }
+            main {
+                flex: 1 1 auto;
+                min-height: 0;
+                padding-bottom: 14px;
+                grid-template-rows: minmax(0, 1fr) auto auto;
+                gap: 12px 22px;
+                align-items: stretch
+            }
+            .desk {
+                min-height: 0;
+                container-type: size;
+                padding: 52px 20px 32px
+            }
+            #wrap {
+                width: min(100%, 520px, calc((100cqh - 100px) * .8))
+            }
+            .panel {
+                display: flex;
+                flex-direction: column;
+                min-height: 0
+            }
+            .tabs {
+                flex: none
+            }
+            .pane {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                align-content: start
+            }
+            .export {
+                padding: 10px 12px;
+                gap: 8px
+            }
+        }
+
+        .made {
+            font-weight: 700;
+            color: var(--ink);
+            font-size: 15px;
+            padding-right: 4px
+        }
+
+        .made a {
+            color: var(--ink);
+            text-decoration: none;
+            background: var(--pink);
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            padding: 3px 10px;
+            display: inline-block;
+            transform: rotate(-2deg);
+            box-shadow: 2px 2px 0 var(--ink);
+            margin-left: 2px
+        }
+
+        .made a:hover {
+            transform: rotate(1deg)
+        }
+
+        #pdlg {
+            max-width: min(560px, 94vw);
+            width: 100%
+        }
+
+        #pdlg .f {
+            margin-top: 14px
+        }
+
+        #sheetCv {
+            display: block;
+            margin: 16px auto 0;
+            max-width: 100%;
+            height: auto;
+            border: 2px solid var(--ink);
+            border-radius: 6px;
+            background: #fff;
+            box-shadow: 3px 3px 0 var(--ink)
+        }
+
+        #sheetInfo {
+            text-align: center;
+            font-weight: 700;
+            margin: 10px 0 0;
+            color: var(--ink)
+        }
+
+        #sheetWarn {
+            text-align: center;
+            font-size: 14px;
+            color: var(--bad);
+            margin: 2px 0 0
+        }
+
+        dialog {
+            border: 2px solid var(--ink);
+            border-radius: 24px;
+            background: var(--panel);
+            color: var(--ink);
+            padding: 20px;
+            max-width: min(440px, 92vw);
+            box-shadow: 6px 6px 0 var(--ink)
+        }
+
+        dialog::backdrop {
+            background: rgba(20, 18, 24, .45)
+        }
+
+        dialog img {
+            display: block;
+            width: 100%;
+            max-height: 56vh;
+            object-fit: contain;
+            margin: 12px 0;
+            background: repeating-conic-gradient(var(--well) 0 25%, transparent 0 50%) 0 0/20px 20px;
+            border-radius: 12px
+        }
+
+        dialog h3 {
+            font: 400 24px/1.1 "Bagel Fat One", Figtree, sans-serif;
+            margin: 0
+        }
+
+        dialog p {
+            margin: 6px 0 0;
+            color: var(--soft)
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            margin-top: 12px
+        }
+
+        #toast {
+            position: fixed;
+            left: 50%;
+            bottom: 20px;
+            transform: translate(-50%, calc(100% + 40px));
+            visibility: hidden;
+            background: var(--ink);
+            color: var(--bg);
+            padding: 12px 18px;
+            border-radius: 14px;
+            font-weight: 700;
+            transition: transform .25s;
+            z-index: 9;
+            max-width: 90vw
+        }
+
+        #toast.on {
+            transform: translate(-50%, 0);
+            visibility: visible
+        }
+
+        .vh {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0)
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            * {
+                animation: none !important;
+                transition: none !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <a class="logo" href="#" aria-label="QR Stamp">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#ff5fa2" stroke="currentColor" stroke-width="2.5" d="M6 4h4a3 3 0 0 0 6 0h4a3 3 0 0 0 6 0h4a3 3 0 0 0 6 0h6v6a3 3 0 0 0 0 6v4a3 3 0 0 0 0 6v4a3 3 0 0 0 0 6v6h-6a3 3 0 0 0-6 0h-4a3 3 0 0 0-6 0h-4a3 3 0 0 0-6 0H4v-6a3 3 0 0 0 0-6v-4a3 3 0 0 0 0-6v-4a3 3 0 0 0 0-6V4z"/><rect x="12" y="12" width="9" height="9" rx="2.5" fill="currentColor"/><rect x="27" y="12" width="9" height="9" rx="2.5" fill="currentColor"/><rect x="12" y="27" width="9" height="9" rx="2.5" fill="currentColor"/><circle cx="31.5" cy="31.5" r="2.6" fill="currentColor"/><circle cx="25" cy="34" r="1.8" fill="currentColor"/><circle cx="34" cy="25" r="1.8" fill="currentColor"/></svg>
+    <span><b>QR Stamp</b><small>boring QR in, cute stamp out</small></span>
+  </a>
+        <button class="btn" id="undo" type="button" disabled aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
+        <button class="btn" id="redo" type="button" disabled aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>Redo</button>
+        <button class="btn hot" id="shuffle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c5 0 7 10 12 10h3"/><path d="m18 14 3 3-3 3"/><path d="M3 17h3c2 0 3.5-1.5 4.6-3.4"/><path d="M13.4 9.4C14.5 8 16 7 18 7h3"/><path d="m18 4 3 3-3 3"/></svg>Surprise me</button>
+    </header>
+
+    <main>
+        <div class="desk" id="desk">
+            <span class="tag">drop or paste a pic anywhere here</span>
+            <span class="tag r" id="gridTag">41 × 41</span>
+            <div id="wrap"><canvas id="cv" width="1200" height="1480" role="img" aria-label="Your QR stamp preview"></canvas></div>
+        </div>
+        <div class="export">
+            <span class="lbl">Size</span>
+            <div class="sizes seg" id="segScale"></div>
+            <button class="btn hot" id="png" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Save PNG</button>
+            <button class="btn" id="svg" type="button">SVG</button>
+            <button class="btn" id="copy" type="button">Copy</button>
+            <button class="btn ink" id="sheetBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>Print sheet</button>
+        </div>
+
+        <section class="panel" aria-label="Controls">
+            <div class="tabs" role="tablist">
+                <button class="tab" role="tab" id="t-link" aria-controls="p-link" aria-selected="true">Link</button>
+                <button class="tab" role="tab" id="t-art" aria-controls="p-art" aria-selected="false">Art</button>
+                <button class="tab" role="tab" id="t-dots" aria-controls="p-dots" aria-selected="false">Dots</button>
+                <button class="tab" role="tab" id="t-stamp" aria-controls="p-stamp" aria-selected="false">Stamp</button>
+            </div>
+
+            <div class="pane" id="p-link" role="tabpanel" aria-labelledby="t-link">
+                <h2>What should it open?</h2>
+                <p>A link, your @, a wifi note. Shorter text gives bigger, cuter dots.</p>
+                <div class="f"><label for="text">Link or text</label><input type="text" id="text" class="ctl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your.link"></div>
+                <div class="f"><span class="lab">Dot detail <output id="detailOut"></output></span>
+                    <div class="seg" id="segDetail"></div>
+                </div>
+                <p id="fitNote" style="margin:0">The code is written straight into the stamp, so it can’t be changed after you print it.</p>
+            </div>
+
+            <div class="pane" id="p-art" role="tabpanel" aria-labelledby="t-art" hidden>
+                <h2>Pick the vibe</h2>
+                <div class="seg" id="segArt"></div>
+                <div><button class="btn ink" id="upBtn" type="button">Upload a pic</button><input type="file" id="file" accept="image/*" class="vh" tabindex="-1"></div>
+                <div class="two">
+                    <div class="f"><label for="zoom">Zoom <output id="zoomOut"></output></label><input type="range" id="zoom" class="ctl" min="1" max="3" step="0.01"></div>
+                    <div class="f"><label for="bright">Brightness <output id="brightOut"></output></label><input type="range" id="bright" class="ctl" min="0.5" max="1.6" step="0.01"></div>
+                    <div class="f"><label for="px">Slide sideways <output id="pxOut"></output></label><input type="range" id="px" class="ctl" min="-1" max="1" step="0.01"></div>
+                    <div class="f"><label for="contrast">Contrast <output id="contrastOut"></output></label><input type="range" id="contrast" class="ctl" min="0.5" max="2" step="0.01"></div>
+                    <div class="f"><label for="py">Slide up or down <output id="pyOut"></output></label><input type="range" id="py" class="ctl" min="-1" max="1" step="0.01"></div>
+                    <div class="f"><label for="sat">Colour pop <output id="satOut"></output></label><input type="range" id="sat" class="ctl" min="0" max="2" step="0.01"></div>
+                </div>
+            </div>
+
+            <div class="pane" id="p-dots" role="tabpanel" aria-labelledby="t-dots" hidden>
+                <h2>Dot drip</h2>
+                <div class="seg" id="segShape"></div>
+                <div class="f"><span class="lab">Ink</span>
+                    <div class="sws" id="swInk"></div>
+                </div>
+                <div class="two">
+                    <div class="f"><label for="dot">Dot size <output id="dotOut"></output></label><input type="range" id="dot" class="ctl" min="0.3" max="1" step="0.01"></div>
+                    <div class="f"><label for="protect">Scan safety <output id="protectOut"></output></label><input type="range" id="protect" class="ctl" min="0.15" max="0.85" step="0.01"></div>
+                </div>
+                <label class="check"><input type="checkbox" id="subj" class="ctl"> Spotlight the middle of the art</label>
+                <div class="sub" id="subjBox">
+                    <div class="two">
+                        <div class="f"><label for="sw">Spotlight width <output id="swOut"></output></label><input type="range" id="sw" class="ctl" min="0.2" max="1" step="0.01"></div>
+                        <div class="f"><label for="sh">Spotlight height <output id="shOut"></output></label><input type="range" id="sh" class="ctl" min="0.2" max="1" step="0.01"></div>
+                    </div>
+                    <div class="f"><label for="sdim">Dots inside the spotlight <output id="sdimOut"></output></label><input type="range" id="sdim" class="ctl" min="0.2" max="1" step="0.01"></div>
+                </div>
+            </div>
+
+            <div class="pane" id="p-stamp" role="tabpanel" aria-labelledby="t-stamp" hidden>
+                <h2>Make it a stamp</h2>
+                <div class="seg" id="segFrame"></div>
+                <div class="f"><span class="lab">Paper</span>
+                    <div class="sws" id="swPaper"></div>
+                </div>
+                <div class="two">
+                    <div class="f"><label for="caption">Caption</label><input type="text" id="caption" class="ctl" maxlength="28" autocomplete="off"></div>
+                    <div class="f"><label for="value">Price tag</label><input type="text" id="value" class="ctl" maxlength="6" autocomplete="off"></div>
+                </div>
+                <div class="f" id="perfBox"><label for="perf">Perforation <output id="perfOut"></output></label><input type="range" id="perf" class="ctl" min="5" max="14" step="1"></div>
+            </div>
+
+            <div class="foot"><span>Nothing is saved. Every visit starts fresh.</span><button type="button" id="reset">Start over</button></div>
+        </section>
+        <p class="note">Everything happens in your browser. Your pic never leaves this page.</p>
+        <p class="made">Made with ❤️ by <a href="https://uditshroti.in" target="_blank" rel="noopener">Udit Shroti ↗</a></p>
+    </main>
+
+
+    <dialog id="dlg">
+        <h3 id="dlgT">Save your stamp</h3>
+        <p id="dlgP">Saving files is off in this view. Press and hold the stamp (or right-click it) and pick Save image.</p>
+        <img id="dlgImg" alt="Your finished QR stamp">
+        <div class="row"><button class="btn" id="dlgCopy" type="button" hidden>Copy SVG code</button><button class="btn ink" id="dlgX" type="button">Done</button></div>
+    </dialog>
+    <dialog id="pdlg" aria-labelledby="pdlgT">
+        <h3 id="pdlgT">Print a stamp sheet</h3>
+        <p>Get a PDF ready to print on sticker paper or card, then cut along the perforations.</p>
+        <div class="f"><span class="lab">Layout</span>
+            <div class="seg" id="segSheet"></div>
+        </div>
+        <div class="f" id="paperBox"><span class="lab">Paper</span>
+            <div class="seg" id="segPaperSize"></div>
+        </div>
+        <div class="f"><span class="lab">Stamp width</span>
+            <div class="seg" id="segStampW"></div>
+        </div>
+        <label class="check" id="marksBox"><input type="checkbox" id="marks" class="ctl"> Add cut marks</label>
+        <canvas id="sheetCv" width="420" height="594" aria-label="Preview of the printed sheet"></canvas>
+        <p id="sheetInfo"></p>
+        <p id="sheetWarn"></p>
+        <div class="row"><button class="btn" id="pdlgX" type="button">Cancel</button><button class="btn hot" id="pdfBtn" type="button">Save PDF</button></div>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        {
+            const $ = i => document.getElementById(i);
+            const QX = 60,
+                QY = 60,
+                QS = 480,
+                R = 512;
+            const INKS = [
+                ['Ink', '#17141f'],
+                ['Cobalt', '#2340d8'],
+                ['Berry', '#b3124c'],
+                ['Pine', '#0d5745'],
+                ['Grape', '#4a2a8c']
+            ];
+            const PAPERS = [
+                ['White', '#ffffff'],
+                ['Butter', '#fff1c4'],
+                ['Blush', '#ffe0ec'],
+                ['Sky', '#dfeeff'],
+                ['Mint', '#e0f7d8']
+            ];
+            const ARTS = [
+                ['sunset', 'Sunset'],
+                ['daisy', 'Daisy'],
+                ['cherry', 'Cherries'],
+                ['upload', 'Your pic']
+            ];
+            const SHAPES = [
+                ['circle', 'Dots'],
+                ['square', 'Squares'],
+                ['diamond', 'Diamonds'],
+                ['sparkle', 'Sparkles']
+            ];
+            const FRAMES = [
+                ['stamp', 'Stamp'],
+                ['card', 'Card'],
+                ['clean', 'Just the code']
+            ];
+            const DETAILS = [
+                ['chunky', 'Chunky'],
+                ['medium', 'Medium'],
+                ['fine', 'Fine']
+            ];
+            const SCALES = [
+                ['1', '1×'],
+                ['2', '2×'],
+                ['4', '4×']
+            ];
+            const SHEETS = [
+                ['full', 'Full sheet'],
+                ['single', 'Only the stamp']
+            ];
+            const PSIZES = [
+                ['a4', 'A4'],
+                ['letter', 'US Letter']
+            ];
+            const SWIDTHS = [
+                ['2.5', '2.5 cm'],
+                ['3.5', '3.5 cm'],
+                ['5', '5 cm'],
+                ['7', '7 cm']
+            ];
+            const CAPS = ['scan me bestie', 'tap in', 'no cap, just scan', 'link in stamp', 'open me', 'certified fresh', 'main character link', 'go on, scan it'];
+            const VALS = ['25¢', '1€', '50p', '2.00', '₹10', '99¢', '5¥'];
+            const DEF = {
+                text: 'https://example.com',
+                detail: 'medium',
+                art: 'sunset',
+                zoom: 1,
+                px: 0,
+                py: 0,
+                bright: 1,
+                contrast: 1.1,
+                sat: 1.15,
+                shape: 'circle',
+                ink: '#17141f',
+                dot: 0.62,
+                protect: 0.38,
+                subj: true,
+                sw: 0.6,
+                sh: 0.62,
+                sdim: 0.5,
+                frame: 'stamp',
+                paper: '#ffffff',
+                caption: 'scan me bestie',
+                value: '25¢',
+                perf: 9,
+                scale: '2',
+                sheet: 'full',
+                paperSize: 'a4',
+                stampW: '3.5',
+                marks: true
+            };
+            let S = { ...DEF
+            };
+
+            /* ---------- sample art ---------- */
+            const TAU = Math.PI * 2;
+            const ARTDRAW = {
+                sunset(g) {
+                    const gr = g.createLinearGradient(0, 0, 0, R);
+                    gr.addColorStop(0, '#ff8cc0');
+                    gr.addColorStop(.62, '#ffc86b');
+                    g.fillStyle = gr;
+                    g.fillRect(0, 0, R, R);
+                    g.fillStyle = '#ff5a36';
+                    g.beginPath();
+                    g.arc(256, 300, 150, 0, TAU);
+                    g.fill();
+                    for (let i = 0; i < 6; i++) {
+                        const y = 246 + i * 20;
+                        g.fillStyle = gr;
+                        g.fillRect(0, y, R, 3 + i * 2.4)
+                    }
+                    g.fillStyle = '#2f4bdc';
+                    g.fillRect(0, 360, R, 152);
+                    g.fillStyle = '#ff8a5c';
+                    for (let i = 0; i < 6; i++) {
+                        const w = 210 - i * 30;
+                        g.fillRect(256 - w / 2, 376 + i * 22, w, 8)
+                    }
+                    g.strokeStyle = '#8fb0ff';
+                    g.lineWidth = 5;
+                    g.lineCap = 'round';
+                    for (let r = 0; r < 4; r++)
+                        for (let c = 0; c < 5; c++) {
+                            const x = 40 + c * 110 + (r % 2) * 50,
+                                y = 392 + r * 30;
+                            if (Math.abs(x - 256) < 120 && r < 3) continue;
+                            g.beginPath();
+                            g.arc(x, y, 14, Math.PI * 1.15, Math.PI * 1.85);
+                            g.stroke()
+                        }
+                    g.fillStyle = '#fff6ea';
+                    [
+                        [80, 80, 22],
+                        [120, 72, 16],
+                        [400, 120, 26],
+                        [440, 112, 18]
+                    ].forEach(([x, y, r]) => {
+                        g.beginPath();
+                        g.arc(x, y, r, 0, TAU);
+                        g.fill()
+                    });
+                },
+                daisy(g) {
+                    g.fillStyle = '#a8dbff';
+                    g.fillRect(0, 0, R, R);
+                    g.fillStyle = '#c9e9ff';
+                    for (let i = 0; i < 9; i++) {
+                        g.beginPath();
+                        g.arc((i * 137) % R, (i * 89 + 40) % R, 26, 0, TAU);
+                        g.fill()
+                    }
+                    g.strokeStyle = '#23935a';
+                    g.lineWidth = 20;
+                    g.lineCap = 'round';
+                    g.beginPath();
+                    g.moveTo(256, 300);
+                    g.quadraticCurveTo(220, 420, 250, 530);
+                    g.stroke();
+                    g.fillStyle = '#2fae6a';
+                    g.strokeStyle = '#17141f';
+                    g.lineWidth = 5;
+                    g.save();
+                    g.translate(300, 430);
+                    g.rotate(-.5);
+                    g.beginPath();
+                    g.ellipse(0, 0, 62, 26, 0, 0, TAU);
+                    g.fill();
+                    g.stroke();
+                    g.restore();
+                    g.save();
+                    g.translate(256, 230);
+                    for (let i = 0; i < 14; i++) {
+                        g.save();
+                        g.rotate(i * TAU / 14);
+                        g.beginPath();
+                        g.ellipse(0, -98, 34, 80, 0, 0, TAU);
+                        g.fillStyle = '#ffffff';
+                        g.fill();
+                        g.stroke();
+                        g.restore()
+                    }
+                    g.beginPath();
+                    g.arc(0, 0, 62, 0, TAU);
+                    g.fillStyle = '#ffc928';
+                    g.fill();
+                    g.stroke();
+                    g.fillStyle = '#e89a0c';
+                    for (let i = 0; i < 16; i++) {
+                        const a = i * 2.4,
+                            r = 8 + i * 2.6;
+                        g.beginPath();
+                        g.arc(Math.cos(a) * r, Math.sin(a) * r, 4.5, 0, TAU);
+                        g.fill()
+                    }
+                    g.restore();
+                },
+                cherry(g) {
+                    for (let y = 0; y < 8; y++)
+                        for (let x = 0; x < 8; x++) {
+                            g.fillStyle = (x + y) % 2 ? '#ffd2e4' : '#ffe6f0';
+                            g.fillRect(x * 64, y * 64, 64, 64)
+                        }
+                    g.strokeStyle = '#5b3a1e';
+                    g.lineWidth = 13;
+                    g.lineCap = 'round';
+                    g.beginPath();
+                    g.moveTo(310, 92);
+                    g.quadraticCurveTo(210, 150, 186, 300);
+                    g.stroke();
+                    g.beginPath();
+                    g.moveTo(310, 92);
+                    g.quadraticCurveTo(350, 200, 352, 310);
+                    g.stroke();
+                    g.fillStyle = '#34b26b';
+                    g.strokeStyle = '#17141f';
+                    g.lineWidth = 6;
+                    g.save();
+                    g.translate(360, 96);
+                    g.rotate(-.4);
+                    g.beginPath();
+                    g.ellipse(0, 0, 70, 30, 0, 0, TAU);
+                    g.fill();
+                    g.stroke();
+                    g.restore();
+                    [
+                        [186, 355, 98],
+                        [352, 365, 92]
+                    ].forEach(([x, y, r]) => {
+                        g.fillStyle = '#e3263f';
+                        g.beginPath();
+                        g.arc(x, y, r, 0, TAU);
+                        g.fill();
+                        g.stroke();
+                        g.fillStyle = '#ffffff';
+                        g.beginPath();
+                        g.ellipse(x - r * .4, y - r * .38, r * .2, r * .12, -.7, 0, TAU);
+                        g.fill();
+                    });
+                }
+            };
+            const genCache = {};
+
+            function gen(n) {
+                if (genCache[n]) return genCache[n];
+                const c = document.createElement('canvas');
+                c.width = c.height = R;
+                ARTDRAW[n](c.getContext('2d'));
+                return genCache[n] = c
+            }
+
+            /* ---------- art adjust + luminance ---------- */
+            let upload = null,
+                upVer = 0,
+                artKey = '';
+            const art = document.createElement('canvas');
+            art.width = art.height = R;
+            const ag = art.getContext('2d', {
+                willReadFrequently: true
+            });
+            const lum = new Float32Array(R * R);
+
+            function buildArt() {
+                const key = [S.art, S.zoom, S.px, S.py, S.bright, S.contrast, S.sat, upVer].join('|');
+                if (key === artKey) return;
+                artKey = key;
+                const src = S.art === 'upload' && upload ? upload : gen(S.art === 'upload' ? 'sunset' : S.art);
+                const sc = Math.max(R / src.width, R / src.height) * S.zoom,
+                    dw = src.width * sc,
+                    dh = src.height * sc;
+                ag.fillStyle = '#fff';
+                ag.fillRect(0, 0, R, R);
+                ag.drawImage(src, (R - dw) / 2 + S.px * (R / 2), (R - dh) / 2 + S.py * (R / 2), dw, dh);
+                const im = ag.getImageData(0, 0, R, R),
+                    d = im.data,
+                    b = S.bright,
+                    c = S.contrast,
+                    s = S.sat;
+                for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+                    let r = (d[i] * b - 128) * c + 128,
+                        g = (d[i + 1] * b - 128) * c + 128,
+                        bl = (d[i + 2] * b - 128) * c + 128;
+                    const y = .299 * r + .587 * g + .114 * bl;
+                    d[i] = y + (r - y) * s;
+                    d[i + 1] = y + (g - y) * s;
+                    d[i + 2] = y + (bl - y) * s;
+                    lum[j] = (.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]) / 255;
+                }
+                ag.putImageData(im, 0, 0);
+            }
+
+            function lumAt(u, v) {
+                const x = Math.min(R - 3, Math.max(2, Math.round(u * R))),
+                    y = Math.min(R - 3, Math.max(2, Math.round(v * R)));
+                return (lum[y * R + x] * 2 + lum[y * R + x - 2] + lum[y * R + x + 2] + lum[(y - 2) * R + x] + lum[(y + 2) * R + x]) / 6;
+            }
+
+            /* ---------- QR matrix ---------- */
+            function alignPos(v) {
+                if (v < 2) return [];
+                const n = Math.floor(v / 7) + 2,
+                    size = v * 4 + 17,
+                    step = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2,
+                    r = [6];
+                for (let p = size - 7; r.length < n; p -= step) r.splice(1, 0, p);
+                return r
+            }
+            let QC = {
+                key: ''
+            };
+
+            function getQR() {
+                const txt = S.text.trim() || 'QR Stamp',
+                    key = txt + '|' + S.detail;
+                if (QC.key === key) return QC;
+                if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+                let q = null,
+                    v = {
+                        chunky: 3,
+                        medium: 6,
+                        fine: 9
+                    }[S.detail] || 6;
+                for (; v <= 40; v++) {
+                    try {
+                        q = qrcode(v, 'H');
+                        q.addData(txt);
+                        q.make();
+                        break
+                    } catch (e) {
+                        q = null
+                    }
+                }
+                if (!q) {
+                    QC = {
+                        key,
+                        err: true
+                    };
+                    return QC
+                }
+                const N = q.getModuleCount(),
+                    dark = new Uint8Array(N * N),
+                    fm = new Uint8Array(N * N),
+                    skip = new Uint8Array(N * N);
+                for (let r = 0; r < N; r++)
+                    for (let c = 0; c < N; c++) dark[r * N + c] = q.isDark(r, c) ? 1 : 0;
+                const set = (r, c, sk) => {
+                    if (r >= 0 && c >= 0 && r < N && c < N) {
+                        fm[r * N + c] = 1;
+                        if (sk) skip[r * N + c] = 1
+                    }
+                };
+                const finders = [
+                    [0, 0],
+                    [0, N - 7],
+                    [N - 7, 0]
+                ];
+                for (const [r0, c0] of finders)
+                    for (let r = -1; r < 8; r++)
+                        for (let c = -1; c < 8; c++) set(r0 + r, c0 + c, 1);
+                for (let i = 0; i < N; i++) {
+                    set(6, i);
+                    set(i, 6)
+                }
+                for (let i = 0; i < 9; i++) {
+                    set(8, i);
+                    set(i, 8)
+                }
+                for (let i = 0; i < 8; i++) {
+                    set(8, N - 1 - i);
+                    set(N - 1 - i, 8)
+                }
+                if (v >= 7)
+                    for (let i = 0; i < 6; i++)
+                        for (let j = 0; j < 3; j++) {
+                            set(i, N - 11 + j);
+                            set(N - 11 + j, i)
+                        }
+                const al = [],
+                    ap = alignPos(v);
+                for (const r of ap)
+                    for (const c of ap) {
+                        if ((r < 9 && c < 9) || (r < 9 && c > N - 10) || (r > N - 10 && c < 9)) continue;
+                        al.push([r, c]);
+                        for (let i = -2; i <= 2; i++)
+                            for (let j = -2; j <= 2; j++) set(r + i, c + j, 1)
+                    }
+                QC = {
+                    key,
+                    txt,
+                    N,
+                    v,
+                    dark,
+                    fm,
+                    skip,
+                    finders,
+                    al
+                };
+                return QC;
+            }
+
+            /* ---------- scene ---------- */
+            const mctx = document.createElement('canvas').getContext('2d');
+            const FAM_V = '"Bagel Fat One", Figtree, sans-serif',
+                FAM_C = 'Figtree, system-ui, sans-serif';
+
+            function dims() {
+                return S.frame === 'clean' ? {
+                    W: 600,
+                    H: 600
+                } : {
+                    W: 600,
+                    H: 740
+                }
+            }
+
+            function fit(text, fam, wt, size, max) {
+                mctx.font = `${wt} ${size}px ${fam}`;
+                const w = mctx.measureText(text).width;
+                return w > max ? Math.max(12, Math.floor(size * max / w)) : size
+            }
+            const smooth = (a, b, x) => {
+                const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+                return t * t * (3 - 2 * t)
+            };
+
+            function scene() {
+                buildArt();
+                const Q = getQR();
+                const {
+                    W,
+                    H
+                } = dims();
+                const ops = [{
+                    t: 'paper'
+                }];
+                if (S.frame === 'stamp') ops.push({
+                    t: 'border',
+                    x: 26,
+                    y: 26,
+                    w: W - 52,
+                    h: H - 52,
+                    r: 6,
+                    sw: 2.5
+                });
+                if (S.frame === 'card') ops.push({
+                    t: 'border',
+                    x: 1.5,
+                    y: 1.5,
+                    w: W - 3,
+                    h: H - 3,
+                    r: 42.5,
+                    sw: 3
+                });
+                ops.push({
+                    t: 'art'
+                });
+                if (Q.err) return {
+                    ops,
+                    Q
+                };
+                const N = Q.N,
+                    m = QS / N,
+                    I = S.ink,
+                    P = S.paper;
+                const fsh = S.shape === 'square' ? 'square' : 'circle';
+                for (let r = 0; r < N; r++)
+                    for (let c = 0; c < N; c++) {
+                        const i = r * N + c,
+                            dk = Q.dark[i],
+                            cx = QX + (c + .5) * m,
+                            cy = QY + (r + .5) * m;
+                        if (Q.fm[i]) {
+                            if (!Q.skip[i]) ops.push({
+                                t: 'dot',
+                                s: fsh,
+                                x: cx,
+                                y: cy,
+                                d: .92 * m,
+                                f: dk ? I : P
+                            });
+                            continue
+                        }
+                        const u = (c + .5) / N,
+                            v = (r + .5) / N,
+                            L = lumAt(u, v),
+                            agree = dk ? 1 - L : L;
+                        let k = 1 - .55 * agree;
+                        if (S.subj) {
+                            const d = Math.hypot((u - .5) / (S.sw / 2), (v - .5) / (S.sh / 2));
+                            k *= 1 - (1 - S.sdim) * (1 - smooth(.7, 1, d))
+                        }
+                        const sz = Math.min(1, Math.max(S.protect, S.dot * k));
+                        ops.push({
+                            t: 'dot',
+                            s: S.shape,
+                            x: cx,
+                            y: cy,
+                            d: sz * m,
+                            f: dk ? I : P
+                        });
+                    }
+                for (const [r0, c0] of Q.finders) {
+                    const x = QX + c0 * m,
+                        y = QY + r0 * m;
+                    ops.push({
+                        t: 'rr',
+                        x: x - m * .5,
+                        y: y - m * .5,
+                        w: m * 8,
+                        h: m * 8,
+                        r: m * 2.4,
+                        f: P
+                    }, {
+                        t: 'rr',
+                        x,
+                        y,
+                        w: 7 * m,
+                        h: 7 * m,
+                        r: 2.2 * m,
+                        f: I
+                    }, {
+                        t: 'rr',
+                        x: x + m,
+                        y: y + m,
+                        w: 5 * m,
+                        h: 5 * m,
+                        r: 1.5 * m,
+                        f: P
+                    }, {
+                        t: 'rr',
+                        x: x + 2 * m,
+                        y: y + 2 * m,
+                        w: 3 * m,
+                        h: 3 * m,
+                        r: m,
+                        f: I
+                    })
+                }
+                for (const [r0, c0] of Q.al) {
+                    const x = QX + (c0 - 2) * m,
+                        y = QY + (r0 - 2) * m;
+                    ops.push({
+                        t: 'rr',
+                        x,
+                        y,
+                        w: 5 * m,
+                        h: 5 * m,
+                        r: 1.6 * m,
+                        f: I
+                    }, {
+                        t: 'rr',
+                        x: x + m,
+                        y: y + m,
+                        w: 3 * m,
+                        h: 3 * m,
+                        r: m,
+                        f: P
+                    }, {
+                        t: 'rr',
+                        x: x + 2 * m,
+                        y: y + 2 * m,
+                        w: m,
+                        h: m,
+                        r: m * .45,
+                        f: I
+                    })
+                }
+                if (S.frame !== 'clean') {
+                    const val = S.value.trim(),
+                        cap = S.caption.trim();
+                    let vw = 0;
+                    if (val) {
+                        const sz = fit(val, FAM_V, 400, 74, 190);
+                        mctx.font = `400 ${sz}px ${FAM_V}`;
+                        vw = mctx.measureText(val).width;
+                        ops.push({
+                            t: 'txt',
+                            x: W - QX,
+                            y: H - 62,
+                            a: 'right',
+                            fam: FAM_V,
+                            wt: 400,
+                            size: sz,
+                            text: val
+                        })
+                    }
+                    if (cap) {
+                        const max = W - 2 * QX - vw - 28,
+                            sz = fit(cap, FAM_C, 800, 32, max);
+                        ops.push({
+                            t: 'txt',
+                            x: QX,
+                            y: H - 70,
+                            a: 'left',
+                            fam: FAM_C,
+                            wt: 800,
+                            size: sz,
+                            text: cap
+                        })
+                    }
+                }
+                return {
+                    ops,
+                    Q
+                };
+            }
+
+            function holes(W, H) {
+                const p = S.perf,
+                    gap = p * 2.7,
+                    nx = Math.max(4, Math.round(W / gap)),
+                    ny = Math.max(4, Math.round(H / gap)),
+                    a = [];
+                for (let i = 0; i <= nx; i++) a.push([i * W / nx, 0], [i * W / nx, H]);
+                for (let j = 1; j < ny; j++) a.push([0, j * H / ny], [W, j * H / ny]);
+                return a
+            }
+
+            /* ---------- canvas painter ---------- */
+            function rrPath(g, x, y, w, h, r) {
+                r = Math.min(r, w / 2, h / 2);
+                g.moveTo(x + r, y);
+                g.arcTo(x + w, y, x + w, y + h, r);
+                g.arcTo(x + w, y + h, x, y + h, r);
+                g.arcTo(x, y + h, x, y, r);
+                g.arcTo(x, y, x + w, y, r);
+                g.closePath()
+            }
+
+            function shapePath(g, o) {
+                const r = o.d / 2,
+                    x = o.x,
+                    y = o.y;
+                if (o.s === 'square') rrPath(g, x - r, y - r, o.d, o.d, r * .35);
+                else if (o.s === 'diamond') {
+                    const k = r * 1.2;
+                    g.moveTo(x, y - k);
+                    g.lineTo(x + k, y);
+                    g.lineTo(x, y + k);
+                    g.lineTo(x - k, y);
+                    g.closePath()
+                } else if (o.s === 'sparkle') {
+                    const k = r * 1.5;
+                    g.moveTo(x, y - k);
+                    g.quadraticCurveTo(x, y, x + k, y);
+                    g.quadraticCurveTo(x, y, x, y + k);
+                    g.quadraticCurveTo(x, y, x - k, y);
+                    g.quadraticCurveTo(x, y, x, y - k);
+                    g.closePath()
+                } else {
+                    g.moveTo(x + r, y);
+                    g.arc(x, y, r, 0, TAU)
+                }
+            }
+
+            function paint(g, sc, ops, bg) {
+                const {
+                    W,
+                    H
+                } = dims();
+                g.setTransform(sc, 0, 0, sc, 0, 0);
+                g.clearRect(0, 0, W, H);
+                if (bg) {
+                    g.fillStyle = bg;
+                    g.fillRect(0, 0, W, H)
+                }
+                for (const o of ops) {
+                    if (o.t === 'paper') {
+                        g.fillStyle = S.paper;
+                        g.beginPath();
+                        if (S.frame === 'stamp') {
+                            g.rect(0, 0, W, H);
+                            g.fill();
+                            g.beginPath();
+                            for (const [x, y] of holes(W, H)) {
+                                g.moveTo(x + S.perf, y);
+                                g.arc(x, y, S.perf, 0, TAU)
+                            }
+                            if (bg) g.fillStyle = bg;
+                            else g.globalCompositeOperation = 'destination-out';
+                            g.fill();
+                            g.globalCompositeOperation = 'source-over'
+                        } else {
+                            rrPath(g, 0, 0, W, H, S.frame === 'card' ? 44 : 28);
+                            g.fill()
+                        }
+                    } else if (o.t === 'border') {
+                        g.strokeStyle = S.ink;
+                        g.lineWidth = o.sw;
+                        g.beginPath();
+                        rrPath(g, o.x, o.y, o.w, o.h, o.r);
+                        g.stroke()
+                    } else if (o.t === 'art') {
+                        g.save();
+                        g.beginPath();
+                        rrPath(g, QX, QY, QS, QS, 14);
+                        g.clip();
+                        g.drawImage(art, QX, QY, QS, QS);
+                        g.restore()
+                    } else if (o.t === 'rr') {
+                        g.fillStyle = o.f;
+                        g.beginPath();
+                        rrPath(g, o.x, o.y, o.w, o.h, o.r);
+                        g.fill()
+                    } else if (o.t === 'dot') {
+                        g.fillStyle = o.f;
+                        g.beginPath();
+                        shapePath(g, o);
+                        g.fill()
+                    } else if (o.t === 'txt') {
+                        g.fillStyle = S.ink;
+                        g.font = `${o.wt} ${o.size}px ${o.fam}`;
+                        g.textAlign = o.a;
+                        g.textBaseline = 'alphabetic';
+                        g.fillText(o.text, o.x, o.y)
+                    }
+                }
+            }
+
+            /* ---------- SVG export ---------- */
+            const esc = s => String(s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[c]));
+            const n2 = v => Math.round(v * 100) / 100;
+
+            function dotSVG(o) {
+                const r = o.d / 2,
+                    x = o.x,
+                    y = o.y;
+                if (o.s === 'square') return `<rect x="${n2(x-r)}" y="${n2(y-r)}" width="${n2(o.d)}" height="${n2(o.d)}" rx="${n2(r*.35)}"/>`;
+                if (o.s === 'diamond') {
+                    const k = r * 1.2;
+                    return `<path d="M${n2(x)} ${n2(y-k)}L${n2(x+k)} ${n2(y)}L${n2(x)} ${n2(y+k)}L${n2(x-k)} ${n2(y)}Z"/>`
+                }
+                if (o.s === 'sparkle') {
+                    const k = r * 1.5,
+                        X = n2(x),
+                        Y = n2(y);
+                    return `<path d="M${X} ${n2(y-k)}Q${X} ${Y} ${n2(x+k)} ${Y}Q${X} ${Y} ${X} ${n2(y+k)}Q${X} ${Y} ${n2(x-k)} ${Y}Q${X} ${Y} ${X} ${n2(y-k)}Z"/>`
+                }
+                return `<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r)}"/>`
+            }
+
+            function svgString() {
+                const {
+                    ops
+                } = scene(), {
+                    W,
+                    H
+                } = dims();
+                let defs = '',
+                    body = '',
+                    dots = {};
+                const flush = () => {
+                    for (const f in dots) body += `<g fill="${f}">${dots[f].join('')}</g>`;
+                    dots = {}
+                };
+                for (const o of ops) {
+                    if (o.t !== 'dot') flush();
+                    if (o.t === 'paper') {
+                        if (S.frame === 'stamp') {
+                            defs += `<mask id="perf"><rect width="${W}" height="${H}" fill="#fff"/>${holes(W,H).map(([x,y])=>`<circle cx="${n2(x)}" cy="${n2(y)}" r="${S.perf}" fill="#000"/>`).join('')}</mask>`;
+                            body += `<rect width="${W}" height="${H}" fill="${S.paper}" mask="url(#perf)"/>`
+                        } else body += `<rect width="${W}" height="${H}" rx="${S.frame==='card'?44:28}" fill="${S.paper}"/>`
+                    } else if (o.t === 'border') body += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="${o.r}" fill="none" stroke="${S.ink}" stroke-width="${o.sw}"/>`;
+                    else if (o.t === 'art') {
+                        defs += `<clipPath id="artclip"><rect x="${QX}" y="${QY}" width="${QS}" height="${QS}" rx="14"/></clipPath>`;
+                        body += `<image href="${art.toDataURL('image/jpeg',.92)}" x="${QX}" y="${QY}" width="${QS}" height="${QS}" preserveAspectRatio="none" clip-path="url(#artclip)"/>`
+                    } else if (o.t === 'rr') body += `<rect x="${n2(o.x)}" y="${n2(o.y)}" width="${n2(o.w)}" height="${n2(o.h)}" rx="${n2(o.r)}" fill="${o.f}"/>`;
+                    else if (o.t === 'dot')(dots[o.f] = dots[o.f] || []).push(dotSVG(o));
+                    else if (o.t === 'txt') body += `<text x="${o.x}" y="${o.y}" text-anchor="${o.a==='right'?'end':'start'}" font-family="${esc(o.fam)}" font-weight="${o.wt}" font-size="${o.size}" fill="${S.ink}">${esc(o.text)}</text>`;
+                }
+                flush();
+                return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><style>@import url('https://fonts.googleapis.com/css2?family=Bagel+Fat+One&amp;family=Figtree:wght@800&amp;display=swap');</style><defs>${defs}</defs>${body}</svg>`;
+            }
+
+            /* ---------- preview ---------- */
+            const cv = $('cv');
+            let raf = 0;
+
+            function draw() {
+                if (raf) return;
+                raf = requestAnimationFrame(() => {
+                    raf = 0;
+                    const {
+                        W,
+                        H
+                    } = dims();
+                    if (cv.width !== W * 2 || cv.height !== H * 2) {
+                        cv.width = W * 2;
+                        cv.height = H * 2
+                    }
+                    const {
+                        ops,
+                        Q
+                    } = scene();
+                    paint(cv.getContext('2d'), 2, ops);
+                    $('gridTag').textContent = Q.err ? 'too long' : `${Q.N} × ${Q.N}`;
+                    $('fitNote').textContent = Q.err ? 'That’s too much text for one code. Try a shorter link.' : `Your code is a ${Q.N} × ${Q.N} grid with max error fixing on. It’s written straight into the stamp, so it can’t be changed after printing.`;
+                })
+            }
+
+            /* ---------- state, UI ---------- */
+            const seg = (id, key, list) => {
+                $(id).innerHTML = list.map(([v, l]) => `<button type="button" class="chip" data-k="${key}" data-v="${v}">${l}</button>`).join('')
+            };
+            const sws = (id, key, list) => {
+                $(id).innerHTML = list.map(([l, v]) => `<button type="button" class="sw" data-k="${key}" data-v="${v}" style="--c:${v}" aria-label="${l}" title="${l}"></button>`).join('')
+            };
+            seg('segArt', 'art', ARTS);
+            seg('segShape', 'shape', SHAPES);
+            seg('segFrame', 'frame', FRAMES);
+            seg('segDetail', 'detail', DETAILS);
+            seg('segScale', 'scale', SCALES);
+            seg('segSheet', 'sheet', SHEETS);
+            seg('segPaperSize', 'paperSize', PSIZES);
+            seg('segStampW', 'stampW', SWIDTHS);
+            sws('swInk', 'ink', INKS);
+            sws('swPaper', 'paper', PAPERS);
+            const FMT = {
+                zoom: v => v.toFixed(2) + '×',
+                perf: v => v + ' px',
+                px: v => Math.round(v * 100),
+                py: v => Math.round(v * 100)
+            };
+
+            function syncUI() {
+                document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', String(S[b.dataset.k]) === b.dataset.v));
+                document.querySelectorAll('.ctl').forEach(el => {
+                    const k = el.id;
+                    if (el.type === 'checkbox') el.checked = !!S[k];
+                    else if (String(el.value) !== String(S[k])) el.value = S[k];
+                    const out = $(k + 'Out');
+                    if (out) out.textContent = (FMT[k] || (v => Math.round(v * 100) + '%'))(+S[k])
+                });
+                $('detailOut').textContent = '';
+                $('subjBox').hidden = !S.subj;
+                $('perfBox').hidden = S.frame !== 'stamp';
+                $('paperBox').hidden = $('marksBox').hidden = S.sheet === 'single';
+                if ($('pdlg').open) drawSheet();
+                $('undo').disabled = hi <= 0;
+                $('redo').disabled = hi >= hist.length - 1;
+            }
+            let hist = [],
+                hi = -1,
+                cT = 0,
+                sT = 0;
+
+            function commit() {
+                const j = JSON.stringify(S);
+                if (j === hist[hi]) return;
+                hist = hist.slice(0, hi + 1);
+                hist.push(j);
+                if (hist.length > 80) hist.shift();
+                hi = hist.length - 1;
+                syncUI()
+            }
+
+            function changed() {
+                draw();
+                syncUI();
+                clearTimeout(cT);
+                cT = setTimeout(commit, 350);
+            }
+
+            function jump(d) {
+                clearTimeout(cT);
+                commit();
+                const t = hi + d;
+                if (t < 0 || t >= hist.length) return;
+                hi = t;
+                S = { ...DEF,
+                    ...JSON.parse(hist[hi])
+                };
+                draw();
+                syncUI()
+            }
+
+            function set(k, v) {
+                if (k === 'art' && v === 'upload' && !upload) {
+                    $('file').click();
+                    return
+                }
+                S[k] = v;
+                changed()
+            }
+
+            document.addEventListener('click', e => {
+                const b = e.target.closest('[data-k]');
+                if (b) {
+                    set(b.dataset.k, b.dataset.v)
+                }
+            });
+            document.addEventListener('input', e => {
+                const el = e.target;
+                if (!el.classList || !el.classList.contains('ctl')) return;
+                S[el.id] = el.type === 'range' ? +el.value : el.type === 'checkbox' ? el.checked : el.value;
+                changed()
+            });
+            $('undo').onclick = () => jump(-1);
+            $('redo').onclick = () => jump(1);
+            document.addEventListener('keydown', e => {
+                if (!(e.ctrlKey || e.metaKey)) return;
+                if (e.target.type === 'text') return;
+                const k = e.key.toLowerCase();
+                if (k === 'z' && !e.shiftKey) {
+                    e.preventDefault();
+                    jump(-1)
+                } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+                    e.preventDefault();
+                    jump(1)
+                }
+            });
+
+            const tabs = [...document.querySelectorAll('.tab')];
+
+            function showTab(t) {
+                tabs.forEach(x => {
+                    const on = x === t;
+                    x.setAttribute('aria-selected', on);
+                    x.tabIndex = on ? 0 : -1;
+                    $(x.getAttribute('aria-controls')).hidden = !on
+                })
+            }
+            tabs.forEach((t, i) => {
+                t.onclick = () => showTab(t);
+                t.onkeydown = e => {
+                    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+                    if (d) {
+                        const n = tabs.at((i + d) % tabs.length);
+                        showTab(n);
+                        n.focus()
+                    }
+                }
+            });
+
+            const pick = a => a[Math.floor(Math.random() * a.length)];
+            $('shuffle').onclick = () => {
+                Object.assign(S, {
+                    art: upload && Math.random() < .35 ? 'upload' : pick(['sunset', 'daisy', 'cherry']),
+                    ink: pick(INKS)[1],
+                    paper: pick(PAPERS)[1],
+                    shape: pick(SHAPES)[0],
+                    frame: Math.random() < .75 ? 'stamp' : 'card',
+                    caption: pick(CAPS),
+                    value: pick(VALS),
+                    perf: pick([7, 9, 11])
+                });
+                const w = $('wrap');
+                w.classList.remove('thunk');
+                void w.offsetWidth;
+                w.classList.add('thunk');
+                changed()
+            };
+            $('reset').onclick = () => {
+                S = { ...DEF,
+                    text: S.text
+                };
+                changed();
+                toast('Fresh start, link kept')
+            };
+
+            /* ---------- upload ---------- */
+            function useImage(img) {
+                const k = Math.min(1, 1024 / Math.max(img.width, img.height)),
+                    c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(img.width * k));
+                c.height = Math.max(1, Math.round(img.height * k));
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                upload = c;
+                upVer++
+            }
+
+            function loadFile(f) {
+                if (!f || !/^image\//.test(f.type)) {
+                    toast('That one isn’t an image');
+                    return
+                }
+                const url = URL.createObjectURL(f),
+                    img = new Image();
+                img.onload = () => {
+                    useImage(img);
+                    URL.revokeObjectURL(url);
+                    Object.assign(S, {
+                        art: 'upload',
+                        zoom: 1,
+                        px: 0,
+                        py: 0
+                    });
+                    changed();
+                    showTab($('t-art'));
+                    toast('Pic loaded. Looking good');
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    toast('Couldn’t read that image')
+                };
+                img.src = url
+            }
+            $('upBtn').onclick = () => $('file').click();
+            $('file').onchange = e => {
+                loadFile(e.target.files[0]);
+                e.target.value = ''
+            };
+            const desk = $('desk');
+            ['dragenter', 'dragover'].forEach(t => desk.addEventListener(t, e => {
+                e.preventDefault();
+                desk.classList.add('drag')
+            }));
+            ['dragleave', 'drop'].forEach(t => desk.addEventListener(t, e => {
+                e.preventDefault();
+                desk.classList.remove('drag')
+            }));
+            desk.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+            document.addEventListener('paste', e => {
+                const f = [...(e.clipboardData ? .files || [])].find(x => /^image\//.test(x.type));
+                if (f) {
+                    e.preventDefault();
+                    loadFile(f)
+                }
+            });
+
+            /* ---------- export ---------- */
+            let dl = null;
+            (async () => {
+                try {
+                    if (window.claude && claude.use) dl = await claude.use('downloads')
+                } catch (e) {
+                    dl = null
+                }
+            })();
+            const fname = ext => 'the-qr-stamp-' + ((S.caption || 'stamp').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'stamp') + '.' + ext;
+
+            function pngBlob(sc) {
+                return new Promise(res => {
+                    const {
+                        W,
+                        H
+                    } = dims(), c = document.createElement('canvas');
+                    c.width = W * sc;
+                    c.height = H * sc;
+                    paint(c.getContext('2d'), sc, scene().ops);
+                    c.toBlob(res, 'image/png')
+                })
+            }
+
+            function sheet(url, title, msg, svg) {
+                $('dlgT').textContent = title;
+                $('dlgP').textContent = msg;
+                $('dlgImg').src = url;
+                $('dlgCopy').hidden = !svg;
+                $('dlgCopy').onclick = async () => {
+                    try {
+                        await navigator.clipboard.writeText(svg);
+                        toast('SVG code copied')
+                    } catch (e) {
+                        toast('Copy is blocked here')
+                    }
+                };
+                $('dlg').showModal()
+            }
+            async function deliver(name, blob, svg, preview) {
+                if (dl) {
+                    try {
+                        await dl.save({
+                            filename: name,
+                            data: blob
+                        });
+                        toast('Saved ' + name);
+                        return
+                    } catch (e) {
+                        if (e && e.code === 'declined') {
+                            toast('Not saved, no worries');
+                            return
+                        }
+                        if (e && e.code === 'rate_limited') {
+                            toast('One sec, a save is already open');
+                            return
+                        }
+                    }
+                }
+                const url = URL.createObjectURL(blob);
+                if (!window.claude) {
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = name;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    toast('Saved ' + name);
+                    return
+                }
+                if (preview) {
+                    sheet(preview, 'Save your stamp', 'Saving PDFs is off in this view. Open QR Stamp on claude.ai to save the sheet, or press and hold the stamp below to save it as an image.');
+                    return
+                }
+                sheet(url, 'Save your stamp', 'Saving files is off in this view. Press and hold the stamp (or right-click it) and choose Save image.', svg);
+            }
+            $('png').onclick = async () => {
+                const b = await pngBlob(+S.scale);
+                if (b) deliver(fname('png'), b)
+            };
+            $('svg').onclick = () => {
+                const s = svgString();
+                deliver(fname('svg'), new Blob([s], {
+                    type: 'image/svg+xml'
+                }), s)
+            };
+            $('copy').onclick = async () => {
+                try {
+                    await navigator.clipboard.write([new ClipboardItem({
+                        'image/png': pngBlob(+S.scale)
+                    })]);
+                    toast('Copied. Paste it anywhere')
+                } catch (e) {
+                    toast('Copying images is blocked here. Use Save PNG')
+                }
+            };
+            $('dlgX').onclick = () => $('dlg').close();
+
+            /* ---------- print sheet ---------- */
+            function layout() {
+                const pg = S.paperSize === 'letter' ? [215.9, 279.4] : [210, 297],
+                    {
+                        W,
+                        H
+                    } = dims(),
+                    w = +S.stampW * 10,
+                    h = w * H / W;
+                if (S.sheet === 'single') return {
+                    pw: w,
+                    ph: h,
+                    w,
+                    h,
+                    slots: [
+                        [0, 0]
+                    ],
+                    single: true
+                };
+                const m = 10,
+                    gap = S.marks ? 8 : 5,
+                    cols = Math.max(1, Math.floor((pg[0] - 2 * m + gap) / (w + gap))),
+                    rows = Math.max(1, Math.floor((pg[1] - 2 * m + gap) / (h + gap)));
+                const x0 = (pg[0] - (cols * w + (cols - 1) * gap)) / 2,
+                    y0 = (pg[1] - (rows * h + (rows - 1) * gap)) / 2,
+                    slots = [];
+                for (let r = 0; r < rows; r++)
+                    for (let c = 0; c < cols; c++) slots.push([x0 + c * (w + gap), y0 + r * (h + gap)]);
+                return {
+                    pw: pg[0],
+                    ph: pg[1],
+                    w,
+                    h,
+                    slots
+                };
+            }
+
+            function marks(L, line) {
+                for (const [x, y] of L.slots)
+                    for (const [cx, cy, dx, dy] of [
+                            [x, y, -1, -1],
+                            [x + L.w, y, 1, -1],
+                            [x, y + L.h, -1, 1],
+                            [x + L.w, y + L.h, 1, 1]
+                        ]) {
+                        line(cx + dx, cy, cx + dx * 3.5, cy);
+                        line(cx, cy + dy, cx, cy + dy * 3.5)
+                    }
+            }
+
+            function drawSheet() {
+                const L = layout(),
+                    c = $('sheetCv'),
+                    k = Math.min(320 / L.pw, Math.min(340, innerHeight * .38) / L.ph);
+                c.width = Math.round(L.pw * k);
+                c.height = Math.round(L.ph * k);
+                const g = c.getContext('2d');
+                g.fillStyle = '#fff';
+                g.fillRect(0, 0, c.width, c.height);
+                for (const [x, y] of L.slots) g.drawImage(cv, x * k, y * k, L.w * k, L.h * k);
+                if (S.marks && !L.single) {
+                    g.strokeStyle = '#999';
+                    g.lineWidth = 1;
+                    g.beginPath();
+                    marks(L, (a, b, c2, d) => {
+                        g.moveTo(a * k, b * k);
+                        g.lineTo(c2 * k, d * k)
+                    });
+                    g.stroke()
+                }
+                const Q = getQR(),
+                    code = L.w * QS / 600;
+                $('sheetInfo').textContent = L.single ? `One stamp, ${S.stampW} cm wide. The page is the stamp, ready for a print shop.` : `${L.slots.length} stamps on ${S.paperSize==='letter'?'US Letter':'A4'}, ${S.stampW} cm wide each`;
+                $('sheetWarn').textContent = !Q.err && code / Q.N < 0.5 ? 'That’s tiny for this much detail. Try Chunky dots or a bigger stamp, and test-scan one first.' : '';
+            }
+            $('sheetBtn').onclick = () => {
+                $('pdlg').showModal();
+                drawSheet()
+            };
+            $('pdlgX').onclick = () => $('pdlg').close();
+            $('pdfBtn').onclick = async () => {
+                if (!window.jspdf) {
+                    toast('The PDF engine didn’t load. Reload and try again');
+                    return
+                }
+                const b = $('pdfBtn');
+                b.disabled = true;
+                b.textContent = 'Making PDF…';
+                try {
+                    await new Promise(r => setTimeout(r, 30));
+                    const L = layout(),
+                        {
+                            W,
+                            H
+                        } = dims(),
+                        sc = L.single ? 4 : 2,
+                        c = document.createElement('canvas');
+                    c.width = W * sc;
+                    c.height = H * sc;
+                    paint(c.getContext('2d'), sc, scene().ops);
+                    const url = c.toDataURL('image/png');
+                    const doc = new window.jspdf.jsPDF({
+                        unit: 'mm',
+                        format: [L.pw, L.ph],
+                        orientation: L.pw > L.ph ? 'landscape' : 'portrait',
+                        compress: true
+                    });
+                    for (const [x, y] of L.slots) doc.addImage(url, 'PNG', x, y, L.w, L.h, 'stamp', 'FAST');
+                    if (!L.single) {
+                        if (S.marks) {
+                            doc.setDrawColor(150);
+                            doc.setLineWidth(.2);
+                            marks(L, (a, b2, c2, d) => doc.line(a, b2, c2, d))
+                        }
+                        doc.setFontSize(7);
+                        doc.setTextColor(150);
+                        doc.text(`QR Stamp - ${L.slots.length} stamps, ${S.stampW} cm wide - test-scan one before cutting`, L.pw / 2, L.ph - 5, {
+                            align: 'center'
+                        });
+                    }
+                    $('pdlg').close();
+                    await deliver(fname('pdf').replace('.pdf', L.single ? '.pdf' : '-sheet.pdf'), doc.output('blob'), null, url);
+                } catch (e) {
+                    toast('Couldn’t make the PDF. Try a smaller stamp')
+                }
+                b.disabled = false;
+                b.textContent = 'Save PDF';
+            };
+
+            let tt = 0;
+
+            function toast(m) {
+                const t = $('toast');
+                t.textContent = m;
+                t.classList.add('on');
+                clearTimeout(tt);
+                tt = setTimeout(() => t.classList.remove('on'), 2200)
+            }
+
+            /* ---------- boot ---------- */
+            function start() {
+                /* every visit starts fresh: wipe anything older versions saved on this device */
+                try {
+                    ['qrstamp-state', 'qrstamp-pic'].forEach(k => localStorage.removeItem(k))
+                } catch (e) {}
+                try {
+                    sessionStorage.clear()
+                } catch (e) {}
+                S = { ...DEF
+                };
+                upload = null;
+                if (!window.qrcode) {
+                    toast('Couldn’t load the QR engine. Check your connection and reload');
+                    return
+                }
+                hist = [JSON.stringify(S)];
+                hi = 0;
+                syncUI();
+                draw();
+                if (document.fonts) {
+                    Promise.all([document.fonts.load('400 40px "Bagel Fat One"'), document.fonts.load('800 30px Figtree')]).then(() => draw()).catch(() => {})
+                }
+            }
+            start();
+        }
+    </script>
+</body>
+
+</html>
