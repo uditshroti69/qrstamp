@@ -3,6 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: "QR Stamp | Turn your boring QR into Stamps",
+  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }], shortcut: "/favicon.svg", apple: "/favicon.svg" },
   description: "QR Stamp is a playful QR code stamp maker. Paste a link, pick art, and save it as a printable stamp.",
 };
 

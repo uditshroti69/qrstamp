@@ -851,3 +851,24 @@
 @media(min-width:881px) and (min-height:560px){
  .panel{height:100%;max-height:100%}
 }
+
+/* Favicon fix companion + fixed cards on EVERY viewport (incl. phones):
+   tab options scroll inside .pane, neither card resizes on tab switch */
+.panel{display:flex;flex-direction:column;overflow:hidden}
+.tabs{flex:none}
+.foot{flex:none}
+.pane{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;-webkit-overflow-scrolling:touch}
+.pane[hidden]{display:none!important}
+@media(max-width:880px){
+ .panel{height:min(640px,74dvh);max-height:min(640px,74dvh)}
+ .desk{height:calc(min(76vw,320px)*1.2333 + 92px);min-height:calc(min(76vw,320px)*1.2333 + 92px)}
+}
+
+/* Definite fixed heights (not 100% of a content-sized grid row):
+   measured resize on tall desktop was grid row growing with pane content */
+@media(min-width:881px){
+ main{grid-template-rows:auto auto auto!important;align-items:start!important}
+ .panel{height:clamp(380px,calc(100dvh - 260px),680px)!important;max-height:clamp(380px,calc(100dvh - 260px),680px)!important;min-height:0!important}
+ .desk{height:calc(clamp(380px,calc(100dvh - 260px),680px) + 108px)!important;min-height:0!important;max-height:calc(clamp(380px,calc(100dvh - 260px),680px) + 108px)!important}
+ .pane{min-height:0!important;overflow-y:auto!important}
+}
