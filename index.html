@@ -1988,7 +1988,7 @@
             }));
             desk.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
             document.addEventListener('paste', e => {
-                const f = [...(e.clipboardData ? .files || [])].find(x => /^image\//.test(x.type));
+                const f = [...(e.clipboardData?.files || [])].find(x => /^image\//.test(x.type));
                 if (f) {
                     e.preventDefault();
                     loadFile(f)
